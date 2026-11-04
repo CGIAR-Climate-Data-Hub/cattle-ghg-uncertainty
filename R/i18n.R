@@ -2173,14 +2173,8 @@ lang_state_take <- function(token) {
     en = "Correlation used in the run between each pair of activity-data inputs, from -1 to +1. Green cells move together, red cells move in opposite directions, white cells are independent.",
     fr = "Corrélation utilisée dans l'exécution entre chaque paire de données d'activité, de -1 à +1. Les cellules vertes varient ensemble, les rouges en sens opposé, les blanches sont indépendantes."),
   fig_cap_conv = list(
-    en = "How far the result after each number of iterations is from the final result. Solid line: the running mean of total CO2eq, in % of the final mean. Dashed line: the running 95% margin of error, in percentage points. The shaded funnel is the noise expected from the number of draws alone; it narrows as draws are added. Lines that stay near zero at the right edge show that the simulation ran long enough.",
-    fr = "Écart entre le résultat après chaque nombre d'itérations et le résultat final. Trait plein : la moyenne cumulée du CO₂éq total, en % de la moyenne finale. Tirets : la marge d'erreur à 95 % cumulée, en points de pourcentage. L'entonnoir grisé est le bruit attendu du seul nombre de tirages ; il se resserre au fil des tirages. Des courbes proches de zéro à droite indiquent que la simulation a été assez longue."),
-  conv_what_total = list(en = "Total CO₂eq", fr = "CO₂éq total"),
-  conv_mean_lbl = list(en = "Running mean (% from final)", fr = "Moyenne cumulée (% de l'écart final)"),
-  conv_moe_lbl = list(en = "Running 95% margin of error (points from final)", fr = "Marge d'erreur à 95 % cumulée (points d'écart)"),
-  conv_band_lbl = list(en = "Expected noise of the mean", fr = "Bruit attendu de la moyenne"),
-  conv_xaxis = list(en = "Iteration number", fr = "Numéro d'itération"),
-  conv_yaxis = list(en = "Difference from final", fr = "Écart au final"),
+    en = "Running mean of total CO2eq (solid line) and running 2.5th and 97.5th percentiles (dashed lines) as iterations are added. Lines that are flat at the right edge show that the simulation ran long enough.",
+    fr = "Moyenne cumulée du CO₂éq total (trait plein) et 2,5e et 97,5e percentiles cumulés (tirets) au fil des itérations. Des courbes plates à droite indiquent que la simulation a été assez longue."),
   fig_cap_hist = list(
     en = "Each bar counts the iterations whose total CO2eq fell in that range. The dashed lines are the 2.5th and 97.5th percentiles, the bounds of the 95% confidence interval.",
     fr = "Chaque barre compte les itérations dont le CO₂éq total tombe dans cet intervalle. Les tirets sont les 2,5e et 97,5e percentiles, bornes de l'intervalle de confiance à 95 %."),
@@ -2322,9 +2316,8 @@ lang_state_take <- function(token) {
   diag_trend_axis_year_t = list(en = "Total CO₂eq, year %d", fr = "CO₂éq total, année %d"),
   diag_trend_axis_change = list(en = "Change since base year", fr = "Variation depuis l'année de base"),
   fig_cap_conv_trend = list(
-    en = "How far the result after each number of draws is from the final result. Left: the year t total. Right: the change between the base year and year t, measured against the year t total. Solid line: the running mean (%); dashed line: the running 95% margin of error (percentage points); shaded funnel: the noise expected from the number of draws alone. Lines that stay near zero at the right edge show that the run was long enough.",
-    fr = "Écart entre le résultat après chaque nombre de tirages et le résultat final. À gauche : le total de l'année t. À droite : la variation entre l'année de base et l'année t, rapportée au total de l'année t. Trait plein : la moyenne cumulée (%) ; tirets : la marge d'erreur à 95 % cumulée (points de pourcentage) ; entonnoir grisé : le bruit attendu du seul nombre de tirages. Des courbes proches de zéro à droite indiquent que le calcul a été assez long."),
-  diag_trend_axis_change_rel = list(en = "Change since base year (%% of the %d total)", fr = "Variation depuis l'année de base (%% du total %d)"),
+    en = "Left: running mean of the year t total (solid line) and running 2.5th and 97.5th percentiles (dashed lines) as draws are added. Right: the same for the change between the base year and year t. Lines that are flat at the right edge show that the run was long enough.",
+    fr = "À gauche : moyenne cumulée du total de l'année t (trait plein) et 2,5e et 97,5e percentiles cumulés (tirets) au fil des tirages. À droite : la même chose pour la variation entre l'année de base et l'année t. Des courbes plates à droite indiquent que le calcul a été assez long."),
   fig_conv_title_trend = list(en = "Convergence of the reporting draws", fr = "Convergence des tirages de déclaration"),
   res_waiting = list(en = "The results appear here when the simulation is complete. Click Run simulation above to start it.",
                      fr = "Les résultats apparaissent ici quand la simulation est terminée. Cliquez sur Lancer la simulation ci-dessus pour la démarrer."),

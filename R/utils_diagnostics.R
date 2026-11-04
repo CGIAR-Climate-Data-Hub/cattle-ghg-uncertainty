@@ -24,43 +24,8 @@ mc_diagnostics <- function(x, scale = NULL) {
     ci_drift_pct = if (own) mean(abs(ci1 - ci2) / pmax(abs(oci), .Machine$double.eps)) * 100
                    else mean(abs(ci1 - ci2)) / sc * 100,
     skew_val     = mean(((x - om) / sd(x))^3),
-    trace        = { tr <- compute_diag_trace(x); tr$scale <- sc; tr$sd <- sd(x); tr }
+    trace        = compute_diag_trace(x)
   )
-}
-
-# 2026-11-04 (Lolita: "do we expect this to be flat this fast?"). The
-# convergence charts plot each running value against its final value, so
-# the settling is visible: on the scale of the emissions themselves a
-# wobble of 0.5% of the mean is a hair's width and every line looks flat
-# after a few hundred draws. Returned per checkpoint:
-#   mean_dev  running mean minus the final mean, % of the scale
-#   moe_dev   running 95% half-width minus the final one, percentage points
-#             of the scale (for a total, the margin of error itself)
-#   band      1.96 standard errors of the running mean, % of the scale: the
-#             noise expected after that many draws, narrowing as 1/sqrt(n)
-# The scale is the quantity's own mean, or the year t total for the change
-# between two years (as in the diagnostics). A trace saved before this date
-# has no scale or sd; they are taken from the final values.
-conv_relative <- function(tr) {
-  if (is.null(tr) || !length(tr$iter)) return(NULL)
-  sc <- tr$scale %||% tr$final_mean
-  if (!is.finite(sc) || sc == 0) sc <- abs(tr$final_mean)
-  sdv <- tr$sd %||% ((tr$final_hi - tr$final_lo) / 3.92)
-  hw  <- (tr$running_hi - tr$running_lo) / 2
-  fhw <- (tr$final_hi - tr$final_lo) / 2
-  data.frame(iter = tr$iter,
-             mean_dev = (tr$running_mean - tr$final_mean) / abs(sc) * 100,
-             moe_dev  = (hw - fhw) / abs(sc) * 100,
-             band     = 1.96 * sdv / sqrt(tr$iter) / abs(sc) * 100)
-}
-
-# The vertical range: wide enough for the second half of the run and the
-# final noise band, so the first draws may run off the chart and the
-# settling shows.
-conv_relative_range <- function(df) {
-  late <- df$iter >= max(df$iter) * 0.3
-  r <- max(abs(c(df$mean_dev[late], df$moe_dev[late])), df$band[nrow(df)] * 2, 0.25, na.rm = TRUE)
-  c(-1, 1) * signif(r * 1.3, 2)
 }
 
 compute_diag_trace <- function(co2e, n_checkpoints = 200L) {

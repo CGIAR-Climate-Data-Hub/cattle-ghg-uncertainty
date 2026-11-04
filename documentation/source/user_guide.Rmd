@@ -418,15 +418,13 @@ The diagnostics come first in the results. They tell you whether you ran enough 
 
 ![](img/guide/s09_diagnostics.png){width=100%}
 
-*Screenshot 9. The diagnostics of a 10,000-iteration run: all checks pass and both lines of the convergence chart stay near zero at the right.*
+*Screenshot 9. The diagnostics of a 10,000-iteration run: all checks pass and the lines of the convergence chart are flat at the right.*
 
 - **Precision (MCSE)**: the Monte Carlo standard error, as a percentage of the mean. It says how much the mean would move with another seed. Pass below 0.5%, Warn between 0.5% and 1%, Fail at 1% or more.
 - **Mean stability**: how much the mean from the first half of the iterations differs from the second half. Pass below 2%.
 - **95% CI stability**: how much the ends of the 95% interval move between the two halves. Pass below 5%.
 - **Distribution skew**: whether the distribution of the total leans to one side. For emissions a slight lean to the right is normal; this is information, not a pass or a fail.
-- **Convergence trace** (Figure 4.1): how far the result after each number of iterations is from the final result. The solid line is the running mean, in % of the final mean; the dashed line is the running 95% margin of error, in percentage points. The shaded funnel shows the noise expected from the number of draws alone, and narrows as draws are added. Both lines should settle near zero inside the funnel before the end of the run.
-
-The chart shows why the tool runs 10,000 iterations. The mean settles quickly: after 2,000 draws it is usually within about 1% of its final value. The margin of error, which is the figure you report, settles more slowly, because it depends on the few draws in the tails of the distribution: with 2,000 draws it can still be a point or more away from its final value, and it reaches a stable value only near the end of a 10,000-iteration run.
+- **Convergence trace** (Figure 4.1): the running mean and the 95% interval plotted against the number of iterations. They should flatten out before the end of the run.
 
 If a check shows Warn or Fail, go back to the settings, increase the number of iterations, and run again.
 

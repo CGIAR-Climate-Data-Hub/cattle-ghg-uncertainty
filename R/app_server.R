@@ -2292,46 +2292,67 @@ app_server <- function(input, output, session) {
     )
   })
 
-  # 2026-11-04: the running values against their final values (see
-  # conv_relative() in R/utils_diagnostics.R); `what` names the quantity.
-  .convergence_plotly <- function(tr, what = t("conv_what_total")) {
-    df <- conv_relative(tr); req(df)
-    yr <- conv_relative_range(df)
+  .convergence_plotly <- function(tr, units = "gg", ytitle = "Total CO₂eq") {
+    ax <- .mass_axis(units)
+    tr[c("running_mean", "running_lo", "running_hi", "final_mean", "final_lo", "final_hi")] <-
+      lapply(tr[c("running_mean", "running_lo", "running_hi", "final_mean", "final_lo", "final_hi")],
+             function(v) v / ax$div)
     plotly::plot_ly() |>
       plotly::add_ribbons(
-        x = df$iter, ymin = -df$band, ymax = df$band,
-        fillcolor = "rgba(45,106,79,0.12)", line = list(color = "transparent"),
-        name = t("conv_band_lbl"), hoverinfo = "skip") |>
+        x = tr$iter, ymin = tr$running_lo, ymax = tr$running_hi,
+        fillcolor = "rgba(59,130,246,0.12)",
+        line = list(color = "transparent"),
+        showlegend = FALSE, hoverinfo = "skip"
+      ) |>
       plotly::add_lines(
-        x = df$iter, y = df$mean_dev, line = list(color = "#2D6A4F", width = 2.5),
-        name = t("conv_mean_lbl"),
-        hovertemplate = "%{x:,} draws: %{y:+.2f}%<extra></extra>") |>
+        x = tr$iter, y = tr$running_mean,
+        line = list(color = "#2D6A4F", width = 2.5),
+        name = "Running mean"
+      ) |>
       plotly::add_lines(
-        x = df$iter, y = df$moe_dev, line = list(color = "#3B82F6", width = 2, dash = "dash"),
-        name = t("conv_moe_lbl"),
-        hovertemplate = "%{x:,} draws: %{y:+.2f} points<extra></extra>") |>
+        x = tr$iter, y = tr$running_lo,
+        line = list(color = "#3B82F6", width = 1.5, dash = "dash"),
+        name = "Running 2.5th pct"
+      ) |>
+      plotly::add_lines(
+        x = tr$iter, y = tr$running_hi,
+        line = list(color = "#3B82F6", width = 1.5, dash = "dash"),
+        name = "Running 97.5th pct"
+      ) |>
       plotly::layout(
-        xaxis  = list(title = t("conv_xaxis")),
-        yaxis  = list(title = list(text = paste0(what, ":<br>", t("conv_yaxis")), font = list(size = 12)),
-                      range = yr, zeroline = TRUE, zerolinecolor = "#1B4332"),
-        legend = list(orientation = "h", x = 0, y = 1.02, xanchor = "left", yanchor = "bottom", font = list(size = 11)),
-        margin = list(t = 50, b = 10)
+        xaxis  = list(title = "Iteration number"),
+        yaxis  = list(title = paste0(ytitle, " (", ax$unit, ")")),
+        shapes = list(
+          list(type = "line", x0 = min(tr$iter), x1 = max(tr$iter),
+               y0 = tr$final_mean, y1 = tr$final_mean,
+               line = list(color = "#1B4332", dash = "dash", width = 1.5)),
+          list(type = "line", x0 = min(tr$iter), x1 = max(tr$iter),
+               y0 = tr$final_lo, y1 = tr$final_lo,
+               line = list(color = "#3B82F6", dash = "dot", width = 1)),
+          list(type = "line", x0 = min(tr$iter), x1 = max(tr$iter),
+               y0 = tr$final_hi, y1 = tr$final_hi,
+               line = list(color = "#3B82F6", dash = "dot", width = 1))
+        ),
+        legend = list(x = 0.75, y = 0.98, xanchor = "left", yanchor = "top",
+                      bgcolor = "rgba(255,255,255,0.85)",
+                      bordercolor = "#E0DDD5", borderwidth = 1),
+        margin = list(t = 10, b = 10)
       )
   }
   output$convergence_plot <- plotly::renderPlotly({
     req(rv$diagnostics)
-    .convergence_plotly(rv$diagnostics$trace, t("conv_what_total"))
+    .convergence_plotly(rv$diagnostics$trace, input$res_units %||% "gg")
   })
   outputOptions(output, "convergence_plot", suspendWhenHidden = FALSE)
   output$convergence_plot_trend <- plotly::renderPlotly({
     req(rv_trend$diagnostics)
-    .convergence_plotly(rv_trend$diagnostics$year_t$trace,
+    .convergence_plotly(rv_trend$diagnostics$year_t$trace, input$res_units_trend %||% "gg",
                         sprintf(t("diag_trend_axis_year_t"), rv_trend$diagnostics$years[2]))
   })
   output$convergence_plot_trend_delta <- plotly::renderPlotly({
     req(rv_trend$diagnostics)
-    .convergence_plotly(rv_trend$diagnostics$delta$trace,
-                        sprintf(t("diag_trend_axis_change_rel"), rv_trend$diagnostics$years[2]))
+    .convergence_plotly(rv_trend$diagnostics$delta$trace, input$res_units_trend %||% "gg",
+                        t("diag_trend_axis_change"))
   })
   observeEvent(input$toggle_diagnostics_trend, {
     rv_trend$show_diagnostics <- !isTRUE(rv_trend$show_diagnostics)

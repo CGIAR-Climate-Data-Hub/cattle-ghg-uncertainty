@@ -304,7 +304,7 @@ build_run_summary_docx <- function(path,
       "Quality checks on the Monte Carlo run. PASS means the reported mean and 95% confidence interval do not depend on the random seed; WARN or FAIL means the run should be repeated with more iterations.")
     if (!is.null(diag_ft)) doc <- .add_flextable_safe(doc, .styled_flextable(diag_ft))
     doc <- fig(doc, conv_plot, "Convergence of the simulation",
-      "How far the result after each number of iterations is from the final result. Solid line: the running mean of total CO2eq, in % of the final mean. Dashed line: the running 95% margin of error, in percentage points. The shaded funnel is the noise expected from the number of draws alone. Lines that stay near zero at the right edge show that the simulation ran long enough.",
+      "Running mean of total CO2eq (solid line) and running 2.5th and 97.5th percentiles (dashed lines) as iterations are added. Lines that are flat at the right edge show that the simulation ran long enough.",
       height = 3.0)
   }
 
@@ -597,9 +597,8 @@ build_trend_summary_docx <- function(path,
                                  diagnostics$years[1], diagnostics$years[2]))
       doc <- .add_flextable_safe(doc, .styled_flextable(ch))
     }
-    doc <- fig(doc, .gg_convergence(diagnostics$year_t, sprintf("Total CO2eq, year %s", diagnostics$years[2])),
-      "Convergence of the simulation (year t)",
-      "How far the year t total after each number of draws is from the final result. Solid line: the running mean, in % of the final mean. Dashed line: the running 95% margin of error, in percentage points. The shaded funnel is the noise expected from the number of draws alone. Lines that stay near zero at the right edge show that the run was long enough.",
+    doc <- fig(doc, .gg_convergence(diagnostics$year_t), "Convergence of the simulation (year t)",
+      "Running mean of the year t total (solid line) and running 2.5th and 97.5th percentiles (dashed lines) as draws are added. Lines that are flat at the right edge show that the run was long enough.",
       height = 3.0)
   }
 
@@ -1508,29 +1507,32 @@ WORD_SENS_MAX <- 50L
 
 # Round 9b §12: MC convergence: running mean + 2.5/97.5% bands across
 # iterations. Mirrors output$convergence_plot. Reads rv$diagnostics$trace.
-.gg_convergence <- function(diagnostics, what = "Total CO2eq") {
-  # 2026-11-04: running values against their final values (conv_relative()),
-  # as in the app
+.gg_convergence <- function(diagnostics) {
   if (is.null(diagnostics) || is.null(diagnostics$trace)) return(NULL)
-  df <- conv_relative(diagnostics$trace)
-  if (is.null(df)) return(NULL)
-  yr <- conv_relative_range(df)
-  long <- rbind(data.frame(iter = df$iter, v = df$mean_dev, what = "Running mean (% of the mean)"),
-                data.frame(iter = df$iter, v = df$moe_dev, what = "Running 95% margin of error (points)"))
-  ggplot2::ggplot() +
-    ggplot2::geom_ribbon(data = df, ggplot2::aes(x = iter, ymin = -band, ymax = band),
-                         fill = .GREEN_DARK, alpha = 0.12) +
-    ggplot2::geom_hline(yintercept = 0, colour = .GREEN_DARK, linewidth = 0.4) +
-    ggplot2::geom_line(data = long, ggplot2::aes(x = iter, y = v, colour = what, linetype = what),
-                       linewidth = 0.8) +
-    ggplot2::scale_colour_manual(values = c("Running mean (% of the mean)" = .GREEN_DARK,
-                                            "Running 95% margin of error (points)" = "#3B82F6"), name = NULL) +
-    ggplot2::scale_linetype_manual(values = c("Running mean (% of the mean)" = "solid",
-                                              "Running 95% margin of error (points)" = "dashed"), name = NULL) +
-    ggplot2::coord_cartesian(ylim = yr) +
-    ggplot2::labs(x = "Iteration number", y = "Difference from the final value", subtitle = what) +
-    ggplot2::theme_minimal(base_size = 10) +
-    ggplot2::theme(legend.position = "bottom")
+  tr <- diagnostics$trace
+  if (length(tr$iter) == 0) return(NULL)
+  df <- data.frame(
+    iter         = tr$iter,
+    running_mean = tr$running_mean,
+    running_lo   = tr$running_lo,
+    running_hi   = tr$running_hi,
+    stringsAsFactors = FALSE
+  )
+
+  ggplot2::ggplot(df, ggplot2::aes(x = iter)) +
+    ggplot2::geom_ribbon(ggplot2::aes(ymin = running_lo, ymax = running_hi),
+                          fill = "#3B82F6", alpha = 0.12) +
+    ggplot2::geom_line(ggplot2::aes(y = running_lo),
+                        colour = "#3B82F6", linetype = "dashed", linewidth = 0.5) +
+    ggplot2::geom_line(ggplot2::aes(y = running_hi),
+                        colour = "#3B82F6", linetype = "dashed", linewidth = 0.5) +
+    ggplot2::geom_line(ggplot2::aes(y = running_mean),
+                        colour = .GREEN_DARK, linewidth = 1) +
+    ggplot2::geom_hline(yintercept = tr$final_mean,
+                         colour = .GREEN_DARK, linetype = "dashed", linewidth = 0.5) +
+    ggplot2::labs(x = "Iteration number", y = "Total CO2eq (t)",
+                   title = "Monte Carlo convergence (running mean and 95% CI)") +
+    ggplot2::theme_minimal(base_size = 10)
 }
 
 # Round 9b §3a: Year-over-year % change bar chart for the trend report.
