@@ -2266,7 +2266,7 @@ app_ui <- function(request = NULL) {
           # 2026-10-28 (review): diagnostics first. (2026-11-02: the button
           # and panel are diag_panel_ui(), shared with the trend block.)
           diag_panel_ui("", conv_card_ui("fig_conv_title",
-                                         plotly::plotlyOutput("convergence_plot", height = "260px"),
+                                         plotly::plotlyOutput("convergence_plot", height = "360px"),
                                          "fig_cap_conv")),
 
           # 2026-11-02: the results block is shown only when a run is complete; while
@@ -2350,8 +2350,8 @@ app_ui <- function(request = NULL) {
             "fig_conv_title_trend",
             bslib::layout_columns(
               col_widths = c(6, 6),
-              plotly::plotlyOutput("convergence_plot_trend", height = "260px"),
-              plotly::plotlyOutput("convergence_plot_trend_delta", height = "260px")),
+              plotly::plotlyOutput("convergence_plot_trend", height = "360px"),
+              plotly::plotlyOutput("convergence_plot_trend_delta", height = "360px")),
             "fig_cap_conv_trend")),
           conditionalPanel(
             condition = "output.trend_results_visible == true",
