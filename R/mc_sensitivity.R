@@ -342,6 +342,22 @@ sens_group_of <- function(var_name) {
 # The groups a sensitivity row covers, from its `groups` column when the
 # frame has one (a shared estimate lists several, "; "-separated), else
 # from the label.
+# 2026-11-10 (Walter): the groups of a run for the "Inputs ranked for"
+# selector, as system names labelled the way the rankings label them
+# ("cows", or "cows, extensive beef" when the inventory has several
+# production systems).
+sens_group_systems <- function(sys_names) {
+  if (!length(sys_names)) return(character(0))
+  part <- function(sn, i) { p <- strsplit(sn, "||", fixed = TRUE)[[1]]
+    if (length(p) >= i && nzchar(trimws(p[i]))) trimws(p[i]) else "" }
+  lv <- vapply(sys_names, part, character(1), i = 2L)
+  multi <- length(setdiff(unique(lv), "")) > 1L
+  lab <- vapply(sys_names, function(sn) {
+    sc <- part(sn, 3L); if (!nzchar(sc)) sc <- sn
+    if (multi && nzchar(part(sn, 2L))) paste0(sc, ", ", part(sn, 2L)) else sc }, character(1))
+  stats::setNames(sys_names, make.unique(unname(lab), sep = " #"))
+}
+
 sens_groups_of_row <- function(df) {
   if (!is.null(df$groups)) {
     out <- strsplit(as.character(df$groups), "; ", fixed = TRUE)

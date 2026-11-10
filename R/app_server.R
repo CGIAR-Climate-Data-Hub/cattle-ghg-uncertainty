@@ -3628,8 +3628,14 @@ app_server <- function(input, output, session) {
   # run for the chosen years, the series otherwise, never a mix).
   output$vb_tr_t_title <- renderText({ h <- trend_head(); req(h); sprintf(t("res_vb_tr_t_title"), h$year_t) })
   output$vb_tr_t       <- renderText({ h <- trend_head(); req(h); .fmt_mass_tr(h$t_mean) })
-  output$vb_tr_t_sub   <- renderText({ h <- trend_head(); req(h)
-    sprintf(t("res_vb_tr_level_sub"), .f1(h$t_moe), .fmt_mass_tr(h$t_lo), .fmt_mass_tr(h$t_hi)) })
+  # 2026-11-10 (Lolita): the 95% uncertainty of each year is the figure the
+  # inventory reports, so it is written larger than the range under it
+  .vb_level_sub <- function(moe, lo, hi)
+    tagList(div(style = "font-size:1.35rem; font-weight:600; line-height:1.25; margin:2px 0;",
+                sprintf(t("res_vb_tr_level_moe"), .f1(moe))),
+            div(style = "font-size:0.85rem;",
+                sprintf(t("res_vb_tr_level_range"), .fmt_mass_tr(lo), .fmt_mass_tr(hi))))
+  output$vb_tr_t_sub   <- renderUI({ h <- trend_head(); req(h); .vb_level_sub(h$t_moe, h$t_lo, h$t_hi) })
   output$vb_tr_change_title <- renderText({ h <- trend_head(); req(h)
     sprintf(t("res_vb_tr_change_title"), h$base_year, h$year_t) })
   output$vb_tr_change  <- renderText({ h <- trend_head(); req(h); paste0(.fs(h$trend_pct), "%") })
@@ -3639,8 +3645,7 @@ app_server <- function(input, output, session) {
     sprintf(t("res_vb_tr_unc_sub"), .fs(h$trend_lo_pct), .fs(h$trend_hi_pct)) })
   output$vb_tr_b_title <- renderText({ h <- trend_head(); req(h); sprintf(t("res_vb_tr_b_title"), h$base_year) })
   output$vb_tr_b       <- renderText({ h <- trend_head(); req(h); .fmt_mass_tr(h$base_mean) })
-  output$vb_tr_b_sub   <- renderText({ h <- trend_head(); req(h)
-    sprintf(t("res_vb_tr_level_sub"), .f1(h$base_moe), .fmt_mass_tr(h$base_lo), .fmt_mass_tr(h$base_hi)) })
+  output$vb_tr_b_sub   <- renderUI({ h <- trend_head(); req(h); .vb_level_sub(h$base_moe, h$base_lo, h$base_hi) })
 
   # Figure 4.2: the change between the two chosen years, draw by draw, in
   # percent of the base year, with the mean, the 95% interval and its
@@ -3809,6 +3814,79 @@ app_server <- function(input, output, session) {
     rv_trend$sens_delta %||% trend_sensitivity_delta(rv_trend$res, method = "both")
   })
 
+  # 2026-11-10 (Walter): the "Animal groups shown" filter of the single-year
+  # view, for the two trend rankings on Tab 6. The groups offered are those
+  # of either ranking; a row covering several groups (a shared estimate, or
+  # one count split into groups) stays while one of them is selected.
+  .trend_sens_groups <- reactive({
+    rows <- lapply(list(trend_sens_per_year(), trend_sens_delta()), function(s)
+      if (is.list(s) && is.data.frame(s$src) && nrow(s$src) > 0) unlist(sens_groups_of_row(s$src)))
+    g <- unique(unlist(rows)); g[nzchar(g) & g != "(ungrouped)"]
+  })
+  # 2026-11-10 (Walter): "Inputs ranked for" one group: that group's own
+  # emissions against its own inputs, so an input shared by several groups
+  # gets a row of its own in each.
+  .trend_focus_systems <- reactive({
+    req(rv_trend$res)
+    sb <- rv_trend$res$samples_by_year
+    if (is.null(sb) || !length(sb)) return(character(0))
+    sens_group_systems(names(sb[[length(sb)]]))
+  })
+  output$trend_sens_focus_ui <- renderUI({
+    ch <- .trend_focus_systems()
+    if (length(ch) <= 1) return(NULL)
+    selectInput("trend_sens_focus", t("sens_focus_label"),
+                choices = c(stats::setNames("all", t("sens_focus_all")), ch),
+                selected = "all", width = "340px")
+  })
+  .trend_focus <- reactive({
+    f <- input$trend_sens_focus
+    if (is.null(f) || identical(f, "all") || !f %in% .trend_focus_systems()) "all" else f
+  })
+  output$trend_sens_focus_note <- renderUI({
+    if (identical(.trend_focus(), "all")) return(NULL)
+    div(style = "margin: 0 16px 8px 16px; color:#555; font-size:0.85rem;", t("sens_focus_note"))
+  })
+  trend_sens_year_shown <- reactive({
+    f <- .trend_focus()
+    if (identical(f, "all")) return(.trend_sens_filtered(trend_sens_per_year()))
+    tryCatch(trend_sensitivity_year_group(rv_trend$res, f), error = function(e) NULL)
+  })
+  trend_sens_delta_shown <- reactive({
+    f <- .trend_focus()
+    if (identical(f, "all")) return(.trend_sens_filtered(trend_sens_delta()))
+    tryCatch(trend_sensitivity_delta_group(rv_trend$res, f), error = function(e) NULL)
+  })
+
+  output$trend_sens_group_filter_ui <- renderUI({
+    req(rv_trend$res)
+    if (!identical(.trend_focus(), "all")) return(NULL)   # one group: nothing to filter
+    groups <- .trend_sens_groups()
+    if (length(groups) <= 1) return(NULL)
+    div(style = "flex: 1 1 640px; min-width: 420px;",
+      tags$style(HTML("#trend_sens_groups + .selectize-control .selectize-input { max-height: 74px; overflow-y: auto; }")),
+      tags$label("Animal groups shown", class = "control-label"),
+      div(style = "display: flex; gap: 6px; align-items: center;",
+        selectizeInput("trend_sens_groups", label = NULL, choices = groups, selected = groups,
+                       multiple = TRUE, width = "100%",
+                       options = list(placeholder = "Select groups…", plugins = list("remove_button"))),
+        div(style = "white-space: nowrap;",
+          actionLink("trend_sens_groups_all",  "All",  style = "font-size:0.8rem;"),
+          tags$span(" | ", style = "font-size:0.8rem; color:#888;"),
+          actionLink("trend_sens_groups_none", "None", style = "font-size:0.8rem;"))))
+  })
+  observeEvent(input$trend_sens_groups_all,
+               updateSelectizeInput(session, "trend_sens_groups", selected = .trend_sens_groups()))
+  observeEvent(input$trend_sens_groups_none,
+               updateSelectizeInput(session, "trend_sens_groups", selected = character(0)))
+  .trend_sens_filtered <- function(sens) {
+    sel <- input$trend_sens_groups
+    if (is.null(sens) || is.null(sel) || !is.list(sens) || !is.data.frame(sens$src)) return(sens)
+    keep <- vapply(sens_groups_of_row(sens$src), function(g) any(g %in% sel), logical(1))
+    sens$src <- sens$src[keep, , drop = FALSE]
+    sens
+  }
+
   # Round 9 follow-up: trend tornado now matches the single-year tornado
   # (output$tornado_chart): coloured by user_reducible × sign, with a hover
   # text and a bottom-right legend annotation explaining the colour scheme.
@@ -3868,12 +3946,12 @@ app_server <- function(input, output, session) {
   # copies (Tab 5 results, Tab 6, Tab 7 report) read from the same reactives.
   output$trend_tornado_per_year_sens <- plotly::renderPlotly({
     req(isTRUE(rv$prerender_ok))
-    .trend_tornado_plot(trend_sens_per_year(),
+    .trend_tornado_plot(trend_sens_year_shown(),
                          "Top 10 drivers: latest year")
   })
   output$trend_tornado_delta_sens <- plotly::renderPlotly({
     req(isTRUE(rv$prerender_ok))
-    .trend_tornado_plot(trend_sens_delta(),
+    .trend_tornado_plot(trend_sens_delta_shown(),
                          "Top 10 drivers of the change between first and last year")
   })
   # Round 9 follow-up: rankings tables (Top 15) for trend mode, mirroring
@@ -3882,11 +3960,11 @@ app_server <- function(input, output, session) {
   # the tornado bar palette.
   output$trend_sens_per_year_table <- DT::renderDT({
     req(isTRUE(rv$prerender_ok))
-    .trend_sens_table(trend_sens_per_year())
+    .trend_sens_table(trend_sens_year_shown())
   })
   output$trend_sens_delta_table <- DT::renderDT({
     req(isTRUE(rv$prerender_ok))
-    .trend_sens_table(trend_sens_delta())
+    .trend_sens_table(trend_sens_delta_shown())
   })
 
   # Round 8: Trend downloads (Excel / CSV / Word)

@@ -195,8 +195,15 @@ trend_df_from_population <- function(population, base_specs,
 
 # What is kept of a year's sample matrices: per system, the thinned draws
 # only. That is what aggregate_sensitivity() reads.
+# 2026-11-10 (Walter): and the group's own total, row for row with the
+# draws, for the ranking of one group's inputs (a few hundred kB a run).
 .trend_keep_samples <- function(by_system) {
-  lapply(by_system, function(s) list(samples = s$samples))
+  lapply(by_system, function(s) {
+    tot <- s$results$total_co2e
+    n <- if (is.null(s$samples)) 0L else nrow(s$samples)
+    list(samples = s$samples,
+         total = if (!is.null(tot) && n > 0) tot[seq_len(min(n, length(tot)))] else NULL)
+  })
 }
 
 # Seed of year `yi` in a trend run. Within one year, run_inventory_simulation()
@@ -469,6 +476,31 @@ trend_sensitivity_year <- function(res, year = NULL, method = "both") {
   samp[, !drop, drop = FALSE]
 }
 
+# 2026-11-10 (Walter): the same two rankings for one group: its own
+# emissions (or its own change) against its own inputs. With shared draws
+# the all-groups ranking holds one row for an input shared by several
+# groups ("DE (5 groups)"); within one group each input is its own.
+trend_sensitivity_year_group <- function(res, sys, year = NULL, method = "both") {
+  sb <- res$samples_by_year
+  if (is.null(sb) || !length(sb)) return(NULL)
+  yl <- if (is.null(year)) names(sb)[length(sb)] else as.character(year)
+  g <- sb[[yl]][[sys]]
+  if (is.null(g) || is.null(g$samples) || is.null(g$total)) return(NULL)
+  aggregate_sensitivity(sb[[yl]][sys], g$total, method = method, sources = res$emission_sources)
+}
+
+trend_sensitivity_delta_group <- function(res, sys, method = "both") {
+  sb <- res$samples_by_year
+  if (is.null(sb) || length(sb) < 2) return(NULL)
+  a <- sb[[1]][[sys]]; b <- sb[[length(sb)]][[sys]]
+  if (is.null(a$total) || is.null(b$total)) return(NULL)
+  m <- min(length(a$total), length(b$total))
+  r <- res
+  r$samples_by_year <- lapply(sb, function(bs) bs[sys])
+  r$delta_total$per_iter <- b$total[seq_len(m)] - a$total[seq_len(m)]
+  trend_sensitivity_delta(r, method = method)
+}
+
 trend_sensitivity_delta <- function(res, method = "both", max_rows = 4000L) {
   sb <- res$samples_by_year
   if (is.null(sb) || length(sb) < 2) return(NULL)
@@ -517,10 +549,10 @@ trend_sensitivity_delta <- function(res, method = "both", max_rows = 4000L) {
   base_of <- sub(" \\(.*$", "", colnames(cm))
   year_of <- sub("^.* ", "", colnames(cm))
   tag_of  <- sub("^.*\\((.*)\\) [^ ]+$", "\\1", colnames(cm))
-  cols <- list(); nms <- character(0)
+  cols <- list(); nms <- character(0); grp <- character(0)
   for (bp in unique(base_of)) {
     idx <- which(base_of == bp)
-    if (length(idx) == 1L) { cols[[length(cols) + 1L]] <- cm[, idx]; nms <- c(nms, colnames(cm)[idx]); next }
+    if (length(idx) == 1L) { cols[[length(cols) + 1L]] <- cm[, idx]; nms <- c(nms, colnames(cm)[idx]); grp <- c(grp, tag_of[idx]); next }
     R <- apply(cm[, idx, drop = FALSE], 2, rank, ties.method = "average")
     C <- suppressWarnings(stats::cor(R)); C[!is.finite(C)] <- 0
     left <- seq_along(idx)
@@ -529,14 +561,17 @@ trend_sensitivity_delta <- function(res, method = "both", max_rows = 4000L) {
       pick <- unique(c(ref, left[C[left, ref] > 0.999]))
       left <- setdiff(left, pick)
       mem <- idx[pick]
-      if (length(mem) == 1L) { cols[[length(cols) + 1L]] <- cm[, mem]; nms <- c(nms, colnames(cm)[mem]); next }
+      if (length(mem) == 1L) { cols[[length(cols) + 1L]] <- cm[, mem]; nms <- c(nms, colnames(cm)[mem]); grp <- c(grp, tag_of[mem]); next }
       yrs <- unique(year_of[mem]); tg <- unique(tag_of[mem])
       grp_txt <- if (length(tg) > 1L) sprintf("%s%d groups", if (bp == "N") "one count, " else "", length(tg)) else tg
       cols[[length(cols) + 1L]] <- if (bp == "N") rowSums(cm[, mem, drop = FALSE]) else cm[, mem[1]]
       nms <- c(nms, sprintf("%s (%s) %s", bp, grp_txt, paste(yrs, collapse = " and ")))
+      grp <- c(grp, paste(tg, collapse = "; "))
     }
   }
   combined <- do.call(cbind, cols); colnames(combined) <- make.unique(nms, sep = " #")
+  # 2026-11-10: the groups each row covers, for the group filter on Tab 6
+  groups_of <- stats::setNames(grp, colnames(combined))
   rm(cm, cols); gc(FALSE)
   y <- res$delta_total$per_iter[seq_len(m)]
   # 2026-11-04: screening before the regression. With two years of inputs
@@ -555,6 +590,10 @@ trend_sensitivity_delta <- function(res, method = "both", max_rows = 4000L) {
     combined <- combined[, sort(keep), drop = FALSE]
   }
   out <- sensitivity_analysis(as.data.frame(combined), y, method = method)
+  if (is.list(out) && is.data.frame(out$src) && nrow(out$src) > 0) {
+    g <- unname(groups_of[out$src$parameter])
+    out$src$groups <- ifelse(is.na(g), "", g)
+  }
   if (!is.null(out)) attr(out, "screened") <- c(inputs = n_in, regressed = ncol(combined))
   out
 }
