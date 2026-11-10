@@ -529,6 +529,8 @@ Focus your data work on the green bars at the top of the chart.
 
 Merged bars come from how the inputs were drawn, not from the data. Each group keeps its own head count, its own DE and so on: what the groups share is the error drawn in each iteration, so their effects cannot be told apart and the chart shows one bar. The animal numbers follow the choice on Tab 3 ("Animal numbers between groups"): with "one national count" they appear as one bar; with "separate counts" each group has its own N bar, each smaller. To see the inputs of one group on their own, choose the group under "Inputs ranked for": the ranking is then made against that group's emissions only, and every input of the group has its own row.
 
+The same input can then have a different value from one group to the next, even when its error is shared. The value on the bar is not the size of the error: it is the share of the group's uncertainty that comes from this input. A census error of 4% is the same 4% in every group, but in a group whose DE is very uncertain, DE takes most of the uncertainty and N a small share; in a group whose other inputs are well known, the same 4% is most of what is uncertain and N takes a large share.
+
 Long labels break onto two lines before the bracket, so the chart keeps its shape.
 
 **The choices above the chart.** "Output variable" lets you rank the inputs for one emission source only (enteric CH~4~, manure CH~4~, and so on). When your inventory has several groups, a filter lets you keep only the inputs of some groups. If you ran the comparison of correlation levels, a switch lets you see the ranking without correlations too.
