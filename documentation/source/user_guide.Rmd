@@ -533,7 +533,7 @@ The same input can then have a different value from one group to the next, even 
 
 Long labels break onto two lines before the bracket, so the chart keeps its shape.
 
-**The choices above the chart.** "Output variable" lets you rank the inputs for one emission source only (enteric CH~4~, manure CH~4~, and so on). When your inventory has several groups, a filter lets you keep only the inputs of some groups. If you ran the comparison of correlation levels, a switch lets you see the ranking without correlations too.
+**The choices above the chart.** "Output variable" lets you rank the inputs for one emission source only (enteric CH~4~, manure CH~4~, and so on). When your inventory has several groups, "Inputs ranked for" lets you rank the inputs of one group against that group's own emissions (see above). If you ran the comparison of correlation levels, a switch lets you see the ranking without correlations too.
 
 ## Reading the ranking table
 
@@ -553,7 +553,7 @@ A trend run gives two rankings, each with its tornado chart and its table (Scree
 - **The latest year**: what drives the uncertainty of that year's total. It reads like a single-year ranking.
 - **The change between the first and the last year**: what drives the uncertainty of the trend. An input drawn in both years appears once per year, for example "N (cows) 2018" and "N (cows) 2022". Inputs that move together are shown as one: animal numbers counted once and split into groups appear as "N (one count, 27 groups)", and an input whose draws are linked between the two years carries both years in its name, for example "DE (6 groups) 2018 and 2022". Inputs that cannot change the result, such as the factors of a manure system a group does not use, are left out, and when many inputs remain, only those most related to the change enter the calculation.
 
-Above the two rankings, "Inputs ranked for" lets you rank the inputs of one group against that group's own emissions (and its own change), and "Animal groups shown" keeps only the inputs of the groups you select, as in a single-year run.
+Above the two rankings, "Inputs ranked for" lets you rank the inputs of one group against that group's own emissions (and its own change), as in a single-year run.
 
 ![](img/guide/s17_trend_sensitivity.png){width=100%}
 

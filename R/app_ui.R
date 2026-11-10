@@ -2505,8 +2505,9 @@ app_ui <- function(request = NULL) {
                             t("src_manure_n2o_i"), t("src_pasture_n2o_d"),
                             t("src_pasture_n2o_i"))),
                         selected = "total_co2e", width = "340px"),
-            uiOutput("sens_group_filter_ui")
+            uiOutput("sens_focus_ui")
         ),
+        uiOutput("sens_focus_note"),
         bslib::layout_columns(
           col_widths = c(6, 6),
           bslib::card(
@@ -2537,10 +2538,9 @@ app_ui <- function(request = NULL) {
         div(class = "info-panel", style = "margin: 16px;",
             tags$strong(paste0(t("what_to_do_label"), " ")),
             t("info_trend_sens_what")),
-        # 2026-11-10 (Walter): the group filter of the single-year view
+        # 2026-11-10 (Walter): the ranking of one group, as in the single-year view
         div(style = "margin: 0 16px 12px 16px; display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-end;",
-            uiOutput("trend_sens_focus_ui"),
-            uiOutput("trend_sens_group_filter_ui")),
+            uiOutput("trend_sens_focus_ui")),
         uiOutput("trend_sens_focus_note"),
         h4(t("trend_sens_per_year_h"),
             style = "color:#1B4332; margin: 8px 16px 4px;"),

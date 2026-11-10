@@ -2701,54 +2701,31 @@ app_server <- function(input, output, session) {
   # exercise it directly.
   .sens_group <- sens_group_of
 
-  # Render a group-filter dropdown once a simulation result is available.
-  output$sens_group_filter_ui <- renderUI({
-    sens <- rv$sensitivity
-    if (is.null(sens)) return(NULL)
-    df <- if (!is.null(sens$src) && is.data.frame(sens$src) && nrow(sens$src) > 0)
-      sens$src else NULL
-    if (is.null(df) || !"parameter" %in% names(df)) return(NULL)
-
-    # 2026-10-30: the frame's label column is `parameter` (the old test on
-    # `variable` never matched, so the filter never appeared), and a shared
-    # estimate lists every group it covers.
-    groups <- unique(unlist(sens_groups_of_row(df)))
-    if (length(groups) <= 1) return(NULL)   # single group: no filter needed
-
-    # 2026-11-02: the chips flow across the width and the box scrolls after
-    # two lines (27 groups stood in a column 800 px tall)
-    div(style = "flex: 1 1 640px; min-width: 420px;",
-      tags$style(HTML("#sens_groups + .selectize-control .selectize-input { max-height: 74px; overflow-y: auto; }")),
-      tags$label("Animal groups shown", class = "control-label"),
-      div(style = "display: flex; gap: 6px; align-items: center;",
-        selectizeInput("sens_groups",
-          label   = NULL,
-          choices = groups,
-          selected = groups,
-          multiple = TRUE,
-          width   = "100%",
-          options  = list(placeholder = "Select groups…",
-                          plugins     = list("remove_button"))
-        ),
-        div(style = "white-space: nowrap;",
-          actionLink("sens_groups_all",  "All",  style = "font-size:0.8rem;"),
-          tags$span(" | ", style = "font-size:0.8rem; color:#888;"),
-          actionLink("sens_groups_none", "None", style = "font-size:0.8rem;")
-        )
-      )
-    )
+  # 2026-11-10 (Lolita, after Walter): "Inputs ranked for" one group
+  # replaces the "Animal groups shown" filter (May 2026). With estimates
+  # shared between groups drawn once, the filter kept the shared rows
+  # ("Cfi (17 groups)") and no longer gave a view of one group. Ranking a
+  # group's own emissions against its own inputs gives every input of the
+  # group a row of its own.
+  .sens_focus_systems <- reactive({
+    base <- rv$mc_results
+    if (is.null(base) || length(base$by_system) <= 1) return(character(0))
+    sens_group_systems(names(base$by_system))
   })
-
-  observeEvent(input$sens_groups_all, {
-    sens <- rv$sensitivity
-    if (is.null(sens)) return()
-    df <- if (!is.null(sens$src) && is.data.frame(sens$src)) sens$src else NULL
-    if (is.null(df)) return()
-    groups <- unique(unlist(sens_groups_of_row(df)))
-    updateSelectizeInput(session, "sens_groups", selected = groups)
+  output$sens_focus_ui <- renderUI({
+    ch <- .sens_focus_systems()
+    if (length(ch) <= 1) return(NULL)
+    selectInput("sens_focus", t("sens_focus_label"),
+                choices = c(stats::setNames("all", t("sens_focus_all")), ch),
+                selected = "all", width = "340px")
   })
-  observeEvent(input$sens_groups_none, {
-    updateSelectizeInput(session, "sens_groups", selected = character(0))
+  .sens_focus <- reactive({
+    f <- input$sens_focus
+    if (is.null(f) || identical(f, "all") || !f %in% .sens_focus_systems()) "all" else f
+  })
+  output$sens_focus_note <- renderUI({
+    if (identical(.sens_focus(), "all")) return(NULL)
+    div(style = "margin: 0 16px 8px 16px; color:#555; font-size:0.85rem;", t("sens_focus_note"))
   })
 
   # 2026-11-04: the output dropdown offers the ticked sources only, and its
@@ -2779,6 +2756,18 @@ app_server <- function(input, output, session) {
     if (is.null(base) || length(base$by_system) == 0) return(NULL)
     first_sys <- base$by_system[[1]]
 
+    # One group: its own emissions (all sources, or the source chosen)
+    # against its own inputs
+    f <- .sens_focus()
+    if (!identical(f, "all") && f %in% names(base$by_system)) {
+      g <- base$by_system[[f]]
+      out <- if (src %in% names(g$results)) g$results[[src]] else g$results$total_co2e
+      src_key <- SOURCE_COLUMNS$key[match(src, SOURCE_COLUMNS$suffix)]
+      srcs <- if (!is.na(src_key)) src_key else rv$run_settings$emission_sources
+      return(tryCatch(aggregate_sensitivity(base$by_system[f], out, method = "both", sources = srcs),
+                      error = function(e) NULL))
+    }
+
     if (src == "total_co2e") {
       raw <- if (view == "without" && !is.null(rv$comparison_sensitivity))
         rv$comparison_sensitivity else rv$sensitivity
@@ -2802,20 +2791,7 @@ app_server <- function(input, output, session) {
                                     sources = if (!is.na(src_key)) src_key else NULL)
     }
 
-    # Group filter: only apply when the dropdown is rendered (multi-group runs).
-    sel_groups <- input$sens_groups
-    if (is.null(raw) || is.null(sel_groups)) return(raw)
-
-    filter_sens_df <- function(df) {
-      if (is.null(df) || !is.data.frame(df) || !"parameter" %in% names(df)) return(df)
-      # a shared estimate stays as long as one of its groups is selected
-      keep <- vapply(sens_groups_of_row(df), function(g) any(g %in% sel_groups), logical(1))
-      df[keep, , drop = FALSE]
-    }
-    structure(
-      list(src  = filter_sens_df(raw$src)),
-      message = attr(raw, "message")
-    )
+    raw
   })
 
   # 2026-10-28 (review): every tornado in the app draws through this one
@@ -3814,15 +3790,6 @@ app_server <- function(input, output, session) {
     rv_trend$sens_delta %||% trend_sensitivity_delta(rv_trend$res, method = "both")
   })
 
-  # 2026-11-10 (Walter): the "Animal groups shown" filter of the single-year
-  # view, for the two trend rankings on Tab 6. The groups offered are those
-  # of either ranking; a row covering several groups (a shared estimate, or
-  # one count split into groups) stays while one of them is selected.
-  .trend_sens_groups <- reactive({
-    rows <- lapply(list(trend_sens_per_year(), trend_sens_delta()), function(s)
-      if (is.list(s) && is.data.frame(s$src) && nrow(s$src) > 0) unlist(sens_groups_of_row(s$src)))
-    g <- unique(unlist(rows)); g[nzchar(g) & g != "(ungrouped)"]
-  })
   # 2026-11-10 (Walter): "Inputs ranked for" one group: that group's own
   # emissions against its own inputs, so an input shared by several groups
   # gets a row of its own in each.
@@ -3849,43 +3816,15 @@ app_server <- function(input, output, session) {
   })
   trend_sens_year_shown <- reactive({
     f <- .trend_focus()
-    if (identical(f, "all")) return(.trend_sens_filtered(trend_sens_per_year()))
+    if (identical(f, "all")) return(trend_sens_per_year())
     tryCatch(trend_sensitivity_year_group(rv_trend$res, f), error = function(e) NULL)
   })
   trend_sens_delta_shown <- reactive({
     f <- .trend_focus()
-    if (identical(f, "all")) return(.trend_sens_filtered(trend_sens_delta()))
+    if (identical(f, "all")) return(trend_sens_delta())
     tryCatch(trend_sensitivity_delta_group(rv_trend$res, f), error = function(e) NULL)
   })
 
-  output$trend_sens_group_filter_ui <- renderUI({
-    req(rv_trend$res)
-    if (!identical(.trend_focus(), "all")) return(NULL)   # one group: nothing to filter
-    groups <- .trend_sens_groups()
-    if (length(groups) <= 1) return(NULL)
-    div(style = "flex: 1 1 640px; min-width: 420px;",
-      tags$style(HTML("#trend_sens_groups + .selectize-control .selectize-input { max-height: 74px; overflow-y: auto; }")),
-      tags$label("Animal groups shown", class = "control-label"),
-      div(style = "display: flex; gap: 6px; align-items: center;",
-        selectizeInput("trend_sens_groups", label = NULL, choices = groups, selected = groups,
-                       multiple = TRUE, width = "100%",
-                       options = list(placeholder = "Select groups…", plugins = list("remove_button"))),
-        div(style = "white-space: nowrap;",
-          actionLink("trend_sens_groups_all",  "All",  style = "font-size:0.8rem;"),
-          tags$span(" | ", style = "font-size:0.8rem; color:#888;"),
-          actionLink("trend_sens_groups_none", "None", style = "font-size:0.8rem;"))))
-  })
-  observeEvent(input$trend_sens_groups_all,
-               updateSelectizeInput(session, "trend_sens_groups", selected = .trend_sens_groups()))
-  observeEvent(input$trend_sens_groups_none,
-               updateSelectizeInput(session, "trend_sens_groups", selected = character(0)))
-  .trend_sens_filtered <- function(sens) {
-    sel <- input$trend_sens_groups
-    if (is.null(sens) || is.null(sel) || !is.list(sens) || !is.data.frame(sens$src)) return(sens)
-    keep <- vapply(sens_groups_of_row(sens$src), function(g) any(g %in% sel), logical(1))
-    sens$src <- sens$src[keep, , drop = FALSE]
-    sens
-  }
 
   # Round 9 follow-up: trend tornado now matches the single-year tornado
   # (output$tornado_chart): coloured by user_reducible × sign, with a hover
