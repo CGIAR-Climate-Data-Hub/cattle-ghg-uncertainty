@@ -3678,7 +3678,9 @@ app_server <- function(input, output, session) {
     view <- input$trend_bysrc_view %||% "source"
     if (identical(view, "type")) {
       tb <- trend_ipcc_by_type()
-      validate(need(!is.null(tb) && nrow(tb) > 0, t("trend_bysrc_type_missing")))
+      # 2026-11-10: shiny:: is needed; a bare validate() is jsonlite's
+      # (attached after shiny), which raised "is.character(txt)" here
+      shiny::validate(need(!is.null(tb) && nrow(tb) > 0, t("trend_bysrc_type_missing")))
       df <- data.frame(paste(tb[[1]], "|", tb[["Cattle type"]]),
                        round(tb[["Year t emissions (t CO\u2082eq)"]], 0),
                        tb[["Year t: combined uncertainty (+/- %)"]],

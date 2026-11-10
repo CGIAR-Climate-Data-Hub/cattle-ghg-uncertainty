@@ -5167,6 +5167,19 @@ section_G <- function() {
              "methodology.Rmd Reporting section contains Level 1/2/3 disaggregation guide",
              has_l1 && has_l2 && has_l3,
              notes = sprintf("L1=%s L2=%s L3=%s", has_l1, has_l2, has_l3))
+
+  # G6 (2026-11-10): app.R attaches jsonlite after shiny, so a bare
+  # validate() is jsonlite::validate() and fails on need() with
+  # "is.character(txt) is not TRUE" (the trend "By cattle type" table).
+  bare <- unlist(lapply(c("app.R", list.files("R", pattern = "[.]R$", full.names = TRUE)), function(f) {
+    l <- readLines(f, warn = FALSE, encoding = "UTF-8")
+    hit <- grepl("(^|[^:A-Za-z0-9_.])validate\\(", l) & !grepl("^\\s*#", l)
+    if (any(hit)) paste0(basename(f), ":", which(hit)) else character(0)
+  }))
+  check_bool("G6", "G",
+             "Server code calls shiny::validate(), never a bare validate() (jsonlite masks it)",
+             length(bare) == 0L,
+             notes = if (length(bare)) paste(bare, collapse = ", ") else "")
 }
 
 # =============================================================================
