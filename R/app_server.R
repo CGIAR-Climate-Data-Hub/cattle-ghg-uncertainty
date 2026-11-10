@@ -3564,7 +3564,19 @@ app_server <- function(input, output, session) {
   # 2026-11-04: Table 3.3 by cattle type for the chosen pair
   trend_ipcc_by_type <- reactive({
     p <- trend_pair()
-    if (is.null(p)) NULL else tryCatch(trend_ipcc_table_by_type(p, trend_gwp()), error = function(e) NULL)
+    # 2026-11-10: the table came back empty on the server after a normal run
+    # but not locally; the log line says which step failed
+    if (is.null(p)) {
+      message("trend by type: no pair for the chosen years; pairs held: ",
+              paste(names(rv_trend$pairs), collapse = ", "))
+      return(NULL)
+    }
+    tb <- tryCatch(trend_ipcc_table_by_type(p, trend_gwp()),
+                   error = function(e) { message("trend by type: error: ", conditionMessage(e)); NULL })
+    if (is.null(tb))
+      message("trend by type: empty table; years in the pair: ", paste(names(p$ct_by_year), collapse = ", "),
+              "; types: ", paste(names(p$ct_by_year[[length(p$ct_by_year)]]$combined), collapse = ", "))
+    tb
   })
   output$has_trend_by_type <- reactive({
     tb <- trend_ipcc_by_type(); !is.null(tb) && length(unique(tb[["Cattle type"]])) > 1L
