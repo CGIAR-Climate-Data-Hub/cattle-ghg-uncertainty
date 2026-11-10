@@ -527,6 +527,8 @@ Focus your data work on the green bars at the top of the chart.
 - "Ym = 7.02 (shared by 12 groups)" or "DE = 52.8 (extensive beef, 6 groups)": one value shared by several groups, drawn once (see the correlations chapter). The value is in the label because a file can hold several estimates of the same parameter, and the value tells them apart. When all the groups are in one production system, the label names it.
 - "N (one count, 27 groups)": the animal numbers, when they come from one national count split into groups.
 
+Merged bars come from how the inputs were drawn, not from the data. Each group keeps its own head count, its own DE and so on: what the groups share is the error drawn in each iteration, so their effects cannot be told apart and the chart shows one bar. The animal numbers follow the choice on Tab 3 ("Animal numbers between groups"): with "one national count" they appear as one bar; with "separate counts" each group has its own N bar, each smaller. To see the inputs of one group on their own, choose the group under "Inputs ranked for": the ranking is then made against that group's emissions only, and every input of the group has its own row.
+
 Long labels break onto two lines before the bracket, so the chart keeps its shape.
 
 **The choices above the chart.** "Output variable" lets you rank the inputs for one emission source only (enteric CH~4~, manure CH~4~, and so on). When your inventory has several groups, a filter lets you keep only the inputs of some groups. If you ran the comparison of correlation levels, a switch lets you see the ranking without correlations too.
@@ -548,6 +550,8 @@ A trend run gives two rankings, each with its tornado chart and its table (Scree
 
 - **The latest year**: what drives the uncertainty of that year's total. It reads like a single-year ranking.
 - **The change between the first and the last year**: what drives the uncertainty of the trend. An input drawn in both years appears once per year, for example "N (cows) 2018" and "N (cows) 2022". Inputs that move together are shown as one: animal numbers counted once and split into groups appear as "N (one count, 27 groups)", and an input whose draws are linked between the two years carries both years in its name, for example "DE (6 groups) 2018 and 2022". Inputs that cannot change the result, such as the factors of a manure system a group does not use, are left out, and when many inputs remain, only those most related to the change enter the calculation.
+
+Above the two rankings, "Inputs ranked for" lets you rank the inputs of one group against that group's own emissions (and its own change), and "Animal groups shown" keeps only the inputs of the groups you select, as in a single-year run.
 
 ![](img/guide/s17_trend_sensitivity.png){width=100%}
 
