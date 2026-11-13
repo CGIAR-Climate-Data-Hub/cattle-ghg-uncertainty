@@ -67,6 +67,47 @@ if (!identical(Sys.getenv("DEPLOY_SKIP_GATE", ""), "1")) {
   message("deploy gate: audit clean, working tree clean.")
 }
 
+# 2026-11-13: deploy only when nobody is using the app. A deploy stops the
+# running instance, so a user in the middle of a run loses it. shinyapps.io
+# reports the open connections every 5 minutes (container_status /
+# connect_count, a few minutes late); the app counts as free when the last
+# 15 minutes show none. A tab left open counts as a user, including yours.
+#   DEPLOY_WAIT_MINUTES=120  wait up to 120 minutes for the app to be free,
+#                            checking every 5 minutes (default 0: stop now)
+#   DEPLOY_IGNORE_USERS=1    deploy even when the app is in use
+.app_users <- function() {
+  m <- rsconnect::showMetrics("container_status", "connect_count",
+                              appName = "cattle-ghg-uncertainty", account = "mlolita26",
+                              server = "shinyapps.io", from = "20m", interval = "5m")
+  m <- m[order(m$time), , drop = FALSE]
+  recent <- utils::tail(m, 3)
+  list(busy = any(recent$connect_count > 0, na.rm = TRUE),
+       peak = max(c(0, recent$connect_count), na.rm = TRUE),
+       last = if (nrow(m)) format(max(m$time)) else "no data")
+}
+if (!identical(Sys.getenv("DEPLOY_IGNORE_USERS"), "1")) {
+  wait_min <- suppressWarnings(as.numeric(Sys.getenv("DEPLOY_WAIT_MINUTES", "0")))
+  if (!is.finite(wait_min)) wait_min <- 0
+  t0 <- Sys.time()
+  repeat {
+    u <- tryCatch(.app_users(), error = function(e)
+      stop("deploy gate: could not read the app's connections (", conditionMessage(e),
+           "). Set DEPLOY_IGNORE_USERS=1 to deploy anyway.", call. = FALSE))
+    if (!u$busy) {
+      message("deploy gate: no one has used the app in the last 15 minutes (data to ", u$last, ", local time).")
+      break
+    }
+    waited <- as.numeric(difftime(Sys.time(), t0, units = "mins"))
+    if (waited >= wait_min)
+      stop(sprintf(paste0("deploy gate: the app is in use (up to %.0f connection(s) in the last 15 minutes, ",
+                          "data to %s, local time). Try later, set DEPLOY_WAIT_MINUTES to wait, or ",
+                          "DEPLOY_IGNORE_USERS=1 to deploy anyway."), ceiling(u$peak), u$last), call. = FALSE)
+    message(sprintf("deploy gate: the app is in use; checking again in 5 minutes (waited %.0f of %.0f).",
+                    waited, wait_min))
+    Sys.sleep(300)
+  }
+}
+
 # Notify any newly-approved users (diff config/approved_users.csv against
 # the local snapshot, send a SendGrid welcome to each new email). This
 # runs BEFORE the deploy so the welcome arrives at the moment the user
