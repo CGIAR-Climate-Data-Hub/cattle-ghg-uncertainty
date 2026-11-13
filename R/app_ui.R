@@ -36,12 +36,12 @@
 .MONTE_CARLO_VIDEO_URL <- Sys.getenv("MONTE_CARLO_VIDEO_URL", unset = "")
 .MONTE_CARLO_VIDEO_LEN <- "7 min"
 .TUTORIAL_VIDEO_CHAPTERS <- list(
-  data_input   = list(start =  165, len = "5 min"),
-  qaqc         = list(start =  501, len = "1 min"),
-  correlations = list(start =  702, len = "4 min"),
-  simulate     = list(start =  934, len = "4 min"),
-  sensitivity  = list(start = 1158, len = "2 min"),
-  ipcc_report  = list(start = 1268, len = "2 min"))
+  data_input   = list(start =  247, len = "6 min"),
+  qaqc         = list(start =  629, len = "2 min"),
+  correlations = list(start =  722, len = "4 min"),
+  simulate     = list(start =  961, len = "6 min"),
+  sensitivity  = list(start = 1318, len = "2 min"),
+  ipcc_report  = list(start = 1411, len = "2 min"))
 
 .video_pill <- function(href, label, len) {
   tags$a(
