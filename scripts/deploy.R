@@ -76,9 +76,15 @@ if (!identical(Sys.getenv("DEPLOY_SKIP_GATE", ""), "1")) {
 #                            checking every 5 minutes (default 0: stop now)
 #   DEPLOY_IGNORE_USERS=1    deploy even when the app is in use
 .app_users <- function() {
-  m <- rsconnect::showMetrics("container_status", "connect_count",
-                              appName = "cattle-ghg-uncertainty", account = "mlolita26",
-                              server = "shinyapps.io", from = "20m", interval = "5m")
+  m <- tryCatch(
+    rsconnect::showMetrics("container_status", "connect_count",
+                           appName = "cattle-ghg-uncertainty", account = "mlolita26",
+                           server = "shinyapps.io", from = "20m", interval = "5m"),
+    # 2026-11-16: shinyapps.io answers "No data." when the app has been asleep
+    # for the whole window (no container running), which means no one is on it.
+    error = function(e) if (grepl("No data", conditionMessage(e), fixed = TRUE))
+      data.frame(time = Sys.time()[0], connect_count = numeric(0)) else stop(e))
+  if (!nrow(m)) return(list(busy = FALSE, peak = 0, last = "no data, the app is asleep"))
   m <- m[order(m$time), , drop = FALSE]
   recent <- utils::tail(m, 3)
   list(busy = any(recent$connect_count > 0, na.rm = TRUE),
