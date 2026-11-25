@@ -2300,8 +2300,8 @@ lang_state_take <- function(token) {
     en = "p_value below 0.05: the effect is significant.",
     fr = "p_value sous 0,05 : l'effet est significatif."),
   sens_read_p = list(
-    en = "The manure shares of one group (its fraction_... rows) always sum to 100 %, so the tool cannot tell their effects apart: it gives them the same src and a high p_value. Judge them together: if they rank high, that group's manure split is a driver.",
-    fr = "Les parts de fumier d'un groupe (ses lignes fraction_...) totalisent toujours 100 %, l'outil ne peut donc pas distinguer leurs effets : il leur donne le même src et un p_value élevé. Jugez-les ensemble : si elles sont bien classées, la répartition du fumier de ce groupe est un facteur."),
+    en = "The manure shares of one group (its fraction_... rows) always add up to 100 %, so the largest share of each group is left out of the ranking: its value is 100 % minus the others. The src of another share is the effect of moving manure from the largest system to that one.",
+    fr = "Les parts de fumier d'un groupe (ses lignes fraction_...) totalisent toujours 100 % ; la plus grande part de chaque groupe est donc retirée du classement : sa valeur est 100 % moins les autres. Le src d'une autre part est l'effet d'un transfert de fumier du système le plus important vers celui-ci."),
   sens_read_use = list(
     en = "The inputs at the top are where better national data reduce the uncertainty most.",
     fr = "Les entrées en tête sont celles où de meilleures données nationales réduisent le plus l'incertitude."),

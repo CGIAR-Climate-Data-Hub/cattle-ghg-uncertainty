@@ -542,7 +542,7 @@ Next to the chart, the table ranks every input. A short note above it explains e
 - **src**, from -1 to +1: the further from zero, the more the input matters. Positive means a higher input gives a higher output.
 - **abs_src**: src without its sign. **rank** orders the rows by it: rank 1 is the input that matters most.
 - **p_value**: below 0.05 the effect is significant, that is, not due to chance. Most rows show 0.00.
-- One exception is worth knowing: the manure shares of one group (its fraction_... rows) always add up to 100%, so when one goes up another goes down. The tool cannot tell their effects apart, so it gives them the same src and a high p_value. Read them together: if they rank high, that group's manure split is a driver.
+- The manure shares of one group (its fraction_... rows) always add up to 100%, so when one goes up another goes down. The largest share of each group is therefore left out of the ranking: its value is 100% minus the others. The src of another share is the effect of moving manure from the largest system to that one.
 
 The ranking is computed on 4,000 of the iterations, which is enough for stable values (they agree within ±0.01 with a ranking on 10,000).
 

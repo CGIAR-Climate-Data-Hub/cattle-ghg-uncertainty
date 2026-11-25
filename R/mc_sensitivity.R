@@ -106,6 +106,29 @@ sensitivity_analysis <- function(inputs, output, method = "src") {
   list(src = calc_src(inputs_var, output))
 }
 
+# 2026-11-25: the manure shares of one group are rescaled to sum to exactly 1
+# in every draw (R/mc_sampling.R), so the group's share columns are perfectly
+# collinear. The regression then left one share out by itself and loaded its
+# effect, with noise, onto the others: on a test inventory the dry-lot and
+# pasture shares of one emergent-beef group came out at -0.62 and -0.61
+# (ranks 2 and 3 of the latest year) although that group's emissions carry
+# about 1 % of the variance. The largest share of each group holds no
+# information of its own (it is 1 minus the others) and is left out here;
+# the src of another share is then the effect of moving manure from the
+# largest system to that one. Shares that do not sum to a constant are left
+# as they are. scripts/test_sensitivity_manure_shares.R.
+.drop_largest_share <- function(samp) {
+  fr <- grep("^fraction_", colnames(samp), value = TRUE)
+  if (length(fr) < 2L) return(samp)
+  M <- as.matrix(samp[, fr, drop = FALSE])
+  tot <- rowSums(M)
+  if (!all(is.finite(tot)) || diff(range(tot)) > 1e-6) return(samp)
+  vary <- fr[apply(M, 2, function(v) diff(range(v)) > 0)]
+  if (length(vary) < 2L) return(samp)
+  big <- vary[which.max(colMeans(M[, vary, drop = FALSE]))]
+  samp[, setdiff(colnames(samp), big), drop = FALSE]
+}
+
 # Aggregate sensitivity across a multi-system inventory. Each system's
 # `samples` data frame is column-relabelled with the sub-category in
 # parentheses (e.g. "Ym" -> "Ym (DINT_cow)") so the tornado chart and rank-
@@ -166,6 +189,7 @@ aggregate_sensitivity <- function(by_system, output, method = "both",
       samp <- samp[, sample_columns_for_sources(colnames(samp), sources), drop = FALSE]
       if (ncol(samp) == 0) return(NULL)
     }
+    samp <- .drop_largest_share(samp)
     full_rows[[sn]] <<- nrow(samp)
     full_means[[sn]] <<- colMeans(samp)
     if (nrow(samp) > n_keep) samp <- samp[seq_len(n_keep), , drop = FALSE]

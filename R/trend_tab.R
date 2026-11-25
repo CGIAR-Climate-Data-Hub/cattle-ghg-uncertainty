@@ -521,6 +521,9 @@ trend_sensitivity_delta <- function(res, method = "both", max_rows = 4000L) {
         if (ncol(samp) == 0) return(NULL)
       }
       samp <- .drop_inert_columns(samp)
+      # 2026-11-25: a group's manure shares sum to 1; the largest is left
+      # out (.drop_largest_share, R/mc_sensitivity.R)
+      samp <- .drop_largest_share(samp)
       if (ncol(samp) == 0) return(NULL)
       parts <- strsplit(sn, "||", fixed = TRUE)[[1]]
       sc <- if (length(parts) >= 3 && nzchar(parts[3])) parts[3] else sn
