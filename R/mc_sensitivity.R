@@ -259,27 +259,60 @@ aggregate_sensitivity <- function(by_system, output, method = "both",
   # groups have identical ranks in every group (different scales), which a
   # regression cannot separate. Columns of N with the same ranks become one
   # column, their sum, shown as one bar: "N (one count, 32 groups)".
-  n_cols <- colnames(combined)[sub("\\s*\\(.*\\)$", "", colnames(combined)) == "N"]
-  if (length(n_cols) > 1L) {
-    # 2026-11-02: columns are merged on a rank correlation above 0.999, not
-    # on identical ranks. Counts rounded to whole animals tie in some groups
-    # and not in others, so identical ranks failed for 8 of the 27 test-inventory
-    # groups at 10,000 rows and the regression got eight collinear columns.
-    rk  <- lapply(n_cols, function(cn) rank(combined[, cn], ties.method = "average"))
-    left <- seq_along(n_cols)
+  # 2026-11-02: columns are merged on a rank correlation above 0.999, not
+  # on identical ranks. Counts rounded to whole animals tie in some groups
+  # and not in others, so identical ranks failed for 8 of the 27 test-inventory
+  # groups at 10,000 rows and the regression got eight collinear columns.
+  #
+  # 2026-11-25: the same merge for every input, not only N. In a trend run
+  # the groups that share an estimate are found on the inventory-year values
+  # (make_year_block_generator, R/systems_builder.R). In another year a group
+  # of that set whose value has moved keeps the set's ranks with its own
+  # values, so its column is not identical to the set's and the duplicate
+  # test above leaves it. On a country case study (latest year 2024) the
+  # regression then split one effect between two columns: "DE = 57.4 (5
+  # groups)" at +0.177 and "DE (other cows)" at -0.174, a positive DE
+  # coefficient that has no physical meaning (a higher DE always lowers
+  # emissions). Such columns are now one input, kept as the column that
+  # covers the most groups, as trend_sensitivity_delta() already does for
+  # the change (R/trend_tab.R). scripts/test_sensitivity_moved_values.R.
+  base_of_col  <- function(cn) sub("\\s*=.*$", "", sub("\\s*\\(.*$", "", cn))
+  tags_of_col  <- function(cn) {
+    g <- unname(groups_of[cn])
+    if (is.na(g) || !nzchar(g)) sub("^.*\\(([^()]*)\\)\\s*$", "\\1", cn)
+    else strsplit(g, "; ", fixed = TRUE)[[1]]
+  }
+  level_of_tag2 <- function(tg) if (grepl(", ", tg, fixed = TRUE)) sub("^.*, ", "", tg) else NA_character_
+  bases <- base_of_col(colnames(combined))
+  for (bp in unique(bases[duplicated(bases)])) {
+    cols_bp <- colnames(combined)[base_of_col(colnames(combined)) == bp]
+    if (length(cols_bp) < 2L) next
+    rk  <- lapply(cols_bp, function(cn) rank(combined[, cn], ties.method = "average"))
+    left <- seq_along(cols_bp)
     while (length(left) > 1L) {
       ref <- rk[[left[1]]]
       rho <- vapply(left, function(i) suppressWarnings(stats::cor(rk[[i]], ref)), numeric(1))
       pick <- left[is.finite(rho) & rho > 0.999]
       left <- setdiff(left, if (length(pick)) pick else left[1])
-      members <- n_cols[pick]
+      members <- cols_bp[pick]
       if (length(members) < 2L) next
-      tot <- rowSums(combined[, members, drop = FALSE])
-      lab <- sprintf("N (one count, %d groups)", length(members))
-      tags_m <- sub("^.*\\(([^()]*)\\)\\s*$", "\\1", members)
+      tags_m <- unique(unlist(lapply(members, tags_of_col)))
+      if (identical(bp, "N")) {
+        new_col <- rowSums(combined[, members, drop = FALSE])
+        lab <- sprintf("N (one count, %d groups)", length(tags_m))
+      } else {
+        n_cov   <- vapply(members, function(cn) length(tags_of_col(cn)), integer(1))
+        new_col <- combined[, members[which.max(n_cov)]]
+        lv <- unique(vapply(tags_m, level_of_tag2, character(1)))
+        lab <- if (length(lv) == 1L && !is.na(lv))
+          sprintf("%s (%s, %d groups)", bp, lv, length(tags_m))
+        else sprintf("%s (shared by %d groups)", bp, length(tags_m))
+      }
       combined <- combined[, setdiff(colnames(combined), members), drop = FALSE]
-      combined <- cbind(combined, tot)
+      combined <- cbind(combined, new_col)
       colnames(combined)[ncol(combined)] <- lab
+      colnames(combined) <- make.unique(colnames(combined), sep = " #")
+      lab <- colnames(combined)[ncol(combined)]
       groups_of[[lab]] <- paste(tags_m, collapse = "; ")
     }
   }
