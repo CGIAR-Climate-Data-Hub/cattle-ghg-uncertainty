@@ -17,23 +17,29 @@
 # deploy bundle of about 28 MB, and shinyapps.io would be serving it from the
 # same single process that runs the simulations.
 #
-# Set TUTORIAL_VIDEO_URL in .Renviron to switch the links on. While it is
-# empty every link renders as NULL, so the app behaves exactly as before.
+# 2026-12-09: the published YouTube addresses are the defaults. They are
+# public, and .Renviron is not in the repository, so a copy deployed from
+# GitHub showed no videos. TUTORIAL_VIDEO_URL, OVERVIEW_VIDEO_URL and
+# MONTE_CARLO_VIDEO_URL in .Renviron still override them.
 #
 # Start times are the rendered video's own chapter marks, each checked
 # against the frame at that timestamp. `t=` in seconds is YouTube's
 # convention; a different host may need a different parameter.
 # ---------------------------------------------------------------------------
-.TUTORIAL_VIDEO_URL <- Sys.getenv("TUTORIAL_VIDEO_URL", unset = "")
+.video_url <- function(var, default) {
+  v <- Sys.getenv(var, unset = "")
+  if (nzchar(v)) v else default
+}
+.TUTORIAL_VIDEO_URL <- .video_url("TUTORIAL_VIDEO_URL", "https://youtu.be/KX-TtKXHQhc")
 # The five-minute overview, shown on the home page. Separate from the
 # 23-minute walkthrough above: this one answers "what is this", that one
 # answers "how do I use it".
-.OVERVIEW_VIDEO_URL <- Sys.getenv("OVERVIEW_VIDEO_URL", unset = "")
+.OVERVIEW_VIDEO_URL <- .video_url("OVERVIEW_VIDEO_URL", "https://youtu.be/0w4GlFHRTGM")
 # "Monte Carlo in motion", a 7-minute explainer of the method itself rather
 # than of the app. It is linked from the Simulate tab only, because that is
 # where a user meets the iteration count and the confidence interval and
 # may want to know what is happening behind them.
-.MONTE_CARLO_VIDEO_URL <- Sys.getenv("MONTE_CARLO_VIDEO_URL", unset = "")
+.MONTE_CARLO_VIDEO_URL <- .video_url("MONTE_CARLO_VIDEO_URL", "https://youtu.be/3Z8INzgRppA")
 .MONTE_CARLO_VIDEO_LEN <- "7 min"
 .TUTORIAL_VIDEO_CHAPTERS <- list(
   data_input   = list(start =  247, len = "6 min"),
