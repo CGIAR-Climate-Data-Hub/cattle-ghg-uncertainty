@@ -9,7 +9,7 @@
 # ---------------------------------------------------------------------------
 # Tutorial video (2026-10)
 #
-# One 23-minute recording covers the whole tool. Each tab links to the point
+# One 26-minute recording (13 Nov 2026 version) covers the whole tool. Each tab links to the point
 # in it that covers that tab, so a user who is stuck on one window gets the
 # two minutes about that window rather than the whole thing.
 #
@@ -32,7 +32,7 @@
 }
 .TUTORIAL_VIDEO_URL <- .video_url("TUTORIAL_VIDEO_URL", "https://youtu.be/KX-TtKXHQhc")
 # The five-minute overview, shown on the home page. Separate from the
-# 23-minute walkthrough above: this one answers "what is this", that one
+# 26-minute walkthrough above: this one answers "what is this", that one
 # answers "how do I use it".
 .OVERVIEW_VIDEO_URL <- .video_url("OVERVIEW_VIDEO_URL", "https://youtu.be/0w4GlFHRTGM")
 # "Monte Carlo in motion", a 7-minute explainer of the method itself rather
@@ -1600,7 +1600,7 @@ app_ui <- function(request = NULL) {
 
         # ---- Technical walkthrough video ------------------------------------
         # 2026-10-12: the walkthrough used to be a fourth button in the row
-        # above. It is 23 minutes of material and the third route into the
+        # above. It is 26 minutes of material and the third route into the
         # tool, so it is given its own card with the video's title card as
         # the poster. video_full_title / video_full_body were written for
         # this card and had no home until now.
