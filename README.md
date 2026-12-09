@@ -34,6 +34,36 @@ Click the **launch binder** badge above. Once the environment is ready, the app 
 
 ---
 
+## Run your own copy
+
+The repository contains every file the live app is built from, except two private files: `.Renviron` (keys and settings) and `config/approved_users.csv` (the list of people allowed to use the AI translator). A template for each is included.
+
+**1. R and packages.** The live app runs on R 4.4.2. The exact package versions it runs on are recorded in `renv.lock`, which is updated at each deploy. In the project folder:
+
+```r
+install.packages("renv")
+renv::restore()
+```
+
+This installs those versions into the R library in use. To keep them separate from other R work, run `renv::init(bare = TRUE)` before `renv::restore()`; the project then gets its own library. `install.R` installs the same packages at their current CRAN versions instead (used by Binder and by the automated tests); the app runs with them, but the versions can differ from the live app.
+
+**2. Settings.** Copy `.Renviron.example` to `.Renviron` and fill in the values. The calculator, the example data, the guides and the videos work with no settings. The AI translator needs an Anthropic API key, a mail service for the sign-in emails, and a signing key; each setting is explained in the file. To give people access to the translator, copy `config/approved_users.example.csv` to `config/approved_users.csv` and add one email address per line.
+
+**3. Start the app.**
+
+```r
+shiny::runApp()
+```
+
+**4. Host it.** Any host that runs Shiny apps works: shinyapps.io, Posit Connect, Shiny Server, or a container running `app.R`.
+
+- The files the app needs are listed in `scripts/deploy.R` (`app_files`). That script deploys to the project's own shinyapps.io account; for another account, call `rsconnect::deployApp()` with the same file list and your own account and app name.
+- On shinyapps.io the settings travel in the `.Renviron` file of the bundle. On other hosts they can be set as environment variables.
+- Behind a reverse proxy, the proxy must forward WebSocket connections. Without them the page loads but the app does not respond.
+- The live app runs on one worker with about 1 GB of memory. Give a copy at least as much.
+
+---
+
 ## What this tool does
 
 When a country reports cattle greenhouse-gas emissions under the Paris Agreement, every input: animal populations, body weights, feed quality, emission factors, has uncertainty attached to it. This tool propagates that uncertainty through the full IPCC Tier 2 equation chain so you can report not just a single emission number, but a defensible confidence interval, complete with a sensitivity ranking of which parameters drive the spread.
@@ -76,7 +106,7 @@ When a country reports cattle greenhouse-gas emissions under the Paris Agreement
 
 If your raw inventory data lives in your own Excel or CSV files with column names that don't match the template, the tool's in-app AI Translator does the column mapping, unit conversion (lbs/kg, L/kg, %/fraction, °F/°C, etc.), sub-category vocabulary resolution, and IPCC-default fill-in for any parameter you don't have country-specific data for.
 
-**Workflow.** Open the **Resources** tab → the *AI Translator* card sits at the top. Sign in with your email (CGIAR addresses are auto-approved; other addresses require a one-time admin OK). Drop in your file. The AI reads every sheet and asks 2-5 clarifying questions. When you have answered them, click the green **Produce template now** button: that button is the only trigger for template emission (typing *"go ahead"* in the chat does not start it). The result is a downloadable .xlsx in the exact shape the **Data Input** tab expects.
+**Workflow.** Open the **Resources** tab → the *AI Translator* card sits at the top. Sign in with your email. Addresses on the approved list get access; for other addresses the administrator receives a request to approve. Drop in your file. The AI reads every sheet and asks 2-5 clarifying questions. When you have answered them, click the green **Produce template now** button: that button is the only trigger for template emission (typing *"go ahead"* in the chat does not start it). The result is a downloadable .xlsx in the exact shape the **Data Input** tab expects.
 
 ---
 
@@ -87,6 +117,8 @@ Folders the running app needs are at the top and unchanged. Everything else is g
 ```
 cattle-ghg-uncertainty/
 ├── app.R, install.R, runtime.txt    # Shiny entry point, dependency installer, Binder R version
+├── renv.lock                        # R version and exact package versions of the live app
+├── .Renviron.example                # Every setting the app reads, without the secret values
 ├── R/                               # All application source: UI, server, emission engine
 │                                    #   (calc_*), Monte Carlo (mc_*), utilities (utils_*),
 │                                    #   AI translator (chat_ui, anthropic_client, auth, history, usage log)

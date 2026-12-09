@@ -45,8 +45,13 @@ R -e "shiny::runApp('.')"  # launches the app locally
 ```
 
 The AI Translator additionally needs an Anthropic API key in a local
-`.Renviron`. Everything else, including the whole Monte Carlo engine, runs
+`.Renviron`; copy `.Renviron.example`, which lists every setting the app
+reads. Everything else, including the whole Monte Carlo engine, runs
 without any key or account.
+
+To reproduce the live app exactly (R 4.4.2 and the package versions it
+runs on), use `renv::restore()` with the `renv.lock` file instead of
+`install.R`. See "Run your own copy" in the README.
 
 ## The regression gate
 

@@ -1,0 +1,99 @@
+# Settings read by the app at start-up.
+#
+# Copy this file to .Renviron in the project root and fill in the values.
+# .Renviron is in .gitignore: it holds keys and must never be committed.
+# scripts/deploy.R includes it in the shinyapps.io bundle, because
+# shinyapps.io has no other way to pass settings to an app.
+#
+# The calculator itself (tabs 1 to 6, the example data, the guides and the
+# videos) runs with an empty .Renviron. The settings below switch on the AI
+# translator, its sign-in, and the feedback and contact routes.
+#
+# Values shown are the ones the live app uses, where they are not secret.
+
+# ---------------------------------------------------------------------------
+# Videos (YouTube). The code holds these addresses as defaults; set a
+# variable only to point a copy to other videos.
+# ---------------------------------------------------------------------------
+TUTORIAL_VIDEO_URL=https://youtu.be/KX-TtKXHQhc
+OVERVIEW_VIDEO_URL=https://youtu.be/0w4GlFHRTGM
+MONTE_CARLO_VIDEO_URL=https://youtu.be/3Z8INzgRppA
+
+# ---------------------------------------------------------------------------
+# AI translator
+# ---------------------------------------------------------------------------
+# Anthropic API key. Without it the translator panel shows a "not
+# configured" message and the rest of the app works as usual.
+ANTHROPIC_API_KEY=
+# Model used by the translator. The live app uses claude-sonnet-4-6, which
+# is also the default in R/anthropic_client.R.
+TRANSLATOR_MODEL=claude-sonnet-4-6
+# Optional. Only for TRANSLATOR_MODEL=claude-mythos-5 on a separate account.
+MYTHOS_API_KEY=
+# Optional. Only when TRANSLATOR_MODEL names a Mistral model (test setting).
+MISTRAL_API_KEY=
+# Not used by the current translator (earlier OpenAI client, kept in R/).
+OPENAI_API_KEY=
+# Monthly spending cap for translator calls, in US dollars. 0, empty or
+# "none" means no cap in the app (the live setting); the provider's own
+# billing limit then applies.
+MONTHLY_BUDGET_CAP_USD=0
+
+# ---------------------------------------------------------------------------
+# Translator sign-in (email link)
+# ---------------------------------------------------------------------------
+# Access is by explicit listing in config/approved_users.csv (one column,
+# "email"). Copy config/approved_users.example.csv to start the list. The
+# real list holds personal addresses and stays out of git.
+#
+# Required for sign-in: a long random string used to sign the "stay signed
+# in" cookie. Any value works; changing it signs everybody out.
+# Example to generate one in R: paste(sample(c(letters, 0:9), 48, TRUE), collapse = "")
+SESSION_SIGNING_KEY=
+# Public address of this copy of the app, ending with a slash. The sign-in
+# email links to it.
+APP_BASE_URL=
+# Mail service for the sign-in emails: brevo (live setting), resend or
+# sendgrid. Fill in the key of the service chosen.
+MAIL_PROVIDER=brevo
+BREVO_API_KEY=
+RESEND_API_KEY=
+SENDGRID_API_KEY=
+# Sender address of the sign-in emails. It must be a sender verified with
+# the mail service.
+MAGIC_LINK_FROM=
+# Hours a sign-in link stays valid. Default 720 (30 days).
+MAGIC_LINK_TTL_HOURS=
+# Address that receives access requests from people not on the list, and
+# feedback notifications.
+ADMIN_EMAIL=
+
+# ---------------------------------------------------------------------------
+# Feedback and contact
+# ---------------------------------------------------------------------------
+# Optional. The feedback form can open a GitHub issue: repository as
+# owner/repo and a token with permission to create issues. When empty, the
+# form sends an email to ADMIN_EMAIL only.
+GITHUB_FEEDBACK_REPO=
+GITHUB_FEEDBACK_TOKEN=
+# Web3Forms key of the contact form. When empty, the key in
+# R/utils_contact.R is used and messages go to the project team. Set your
+# own key for messages to reach you.
+WEB3FORMS_ACCESS_KEY=
+
+# ---------------------------------------------------------------------------
+# Optional paths and labels (defaults shown in brackets)
+# ---------------------------------------------------------------------------
+# Folder for files the running app writes: conversation history, usage
+# log, sign-in tokens [runtime/ in the project root].
+APP_RUNTIME_DIR=
+# Separate folders for the translator history and usage log, if wanted
+# [inside APP_RUNTIME_DIR].
+TRANSLATOR_HISTORY_DIR=
+TRANSLATOR_LOG_DIR=
+# Defaults table [defaults/defaults_master.csv]. Used by the audit to test
+# that the app reads the table; leave empty.
+GMH_DEFAULTS_MASTER=
+# Label added to feedback reports and to the translator's provenance note.
+# The version shown in the footer comes from the VERSION file.
+APP_VERSION=

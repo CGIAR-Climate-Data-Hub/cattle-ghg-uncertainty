@@ -158,3 +158,9 @@ rsconnect::deployApp(
   # so it gets bundled into the deploy. Rotate keys by editing the local
   # .Renviron and re-deploying.
 )
+
+# 2026-12-09: record the R and package versions of this deploy in renv.lock,
+# so that a copy built from the repository can restore the same environment.
+# Commit renv.lock with the "Record deploy" commit.
+tryCatch(source("scripts/write_lockfile.R", local = new.env()),
+         error = function(e) message("write_lockfile skipped: ", conditionMessage(e)))
