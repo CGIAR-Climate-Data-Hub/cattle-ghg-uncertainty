@@ -1,6 +1,7 @@
 # IPCC Tier 2 Cattle GHG Uncertainty Calculator
 
 [![Launch App](https://img.shields.io/badge/Launch%20App-shinyapps.io-2D6A4F?style=for-the-badge&logo=r)](https://mlolita26.shinyapps.io/cattle-ghg-uncertainty/)
+[![Alliance website](https://img.shields.io/badge/Launch%20App-Alliance%20website-2D6A4F?style=for-the-badge)](https://ghg-uncertainty-calculator.alliance.cgiar.org/)
 [![Launch on Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/CGIAR-Climate-Data-Hub/cattle-ghg-uncertainty/HEAD?urlpath=shiny)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![R](https://img.shields.io/badge/R-%3E%3D4.3-276DC3?logo=r)](https://www.r-project.org/)
@@ -17,16 +18,21 @@ A free, web-based **cattle GHG uncertainty calculator** for national inventory t
 
 ## Run the app: no installation needed
 
-There are two ways to open the app in a browser without installing R or writing any code.
+There are three ways to open the app in a browser without installing R or writing any code.
 
 ### Option A: shinyapps.io (recommended)
 
 > Fast, persistent, no waiting time. The app is live and ready.
 
-Click the green **Launch App** badge above, or go to:
+Click the green **Launch App: shinyapps.io** badge above, or go to:
 **https://mlolita26.shinyapps.io/cattle-ghg-uncertainty/**
 
-### Option B: Binder (zero account, slower start)
+### Option B: Alliance of Bioversity International and CIAT website
+
+A copy of the app hosted by the Alliance of Bioversity International and CIAT. Click the green **Launch App: Alliance website** badge above, or go to:
+**https://ghg-uncertainty-calculator.alliance.cgiar.org/**
+
+### Option C: Binder (zero account, slower start)
 
 > Free, no account needed. **First load takes 3–8 minutes** while the environment builds. Subsequent loads are faster.
 

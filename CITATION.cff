@@ -34,6 +34,9 @@ keywords:
 license: MIT
 repository-code: "https://github.com/CGIAR-Climate-Data-Hub/cattle-ghg-uncertainty"
 url: "https://mlolita26.shinyapps.io/cattle-ghg-uncertainty/"
-# identifiers:
+identifiers:
+  - type: url
+    value: "https://ghg-uncertainty-calculator.alliance.cgiar.org/"
+    description: "Copy of the calculator hosted by the Alliance of Bioversity International and CIAT"
 #   - type: doi
 #     value: 10.5281/zenodo.XXXXXXX   # concept DOI: fill in after the first Zenodo release

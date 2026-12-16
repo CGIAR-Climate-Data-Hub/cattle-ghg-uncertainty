@@ -33,6 +33,11 @@
       "identifier": "https://mlolita26.shinyapps.io/cattle-ghg-uncertainty/",
       "relation": "isDescribedBy",
       "scheme": "url"
+    },
+    {
+      "identifier": "https://ghg-uncertainty-calculator.alliance.cgiar.org/",
+      "relation": "isDescribedBy",
+      "scheme": "url"
     }
   ]
 }
